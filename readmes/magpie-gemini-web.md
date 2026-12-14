@@ -6,7 +6,7 @@
 
 让 [Magpie](https://usemagpie.ai/) 通过你的 Google 账号使用 **Google AI Studio** 与 **Gemini 网页版**，也可在 [Agent2API](https://github.com/aimod-cc/Agent2API) 中加载。插件在本机自动运行 [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) 与 [gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go)，提供对话、原生工具调用、Nano Banana 图片生成与 Deep Research 等能力。
 
-> **新模型支持说明**：两个 Provider 均已收录 **`gemini-4-hydrogen`** 与 **`gemini-4-carbon`**。AI Studio 默认自动跟随官方稳定版，Hydrogen 含 `xhigh` 思考档位；Gemini Web 从一键本地后端 **`4.30.0-magpie.1`** 起提供独立模型 ID，其中 Hydrogen 支持登录账号（含免费账号），Carbon 需付费 / Ultra 等具备权益的账号，旧 `gemini-4-argon` 名称保留为 Carbon 别名。上游 v4.31.0 已包含付费模型 `gemini-4-neon` 与其思考档，`gemini-3.1-pro` 保留为 Neon 兼容别名。优化后端 **`4.31.0-magpie.2`** 在这份目录上把 Argon/Carbon 身份错误排除出代理熔断。
+> **新模型支持说明**：两个 Provider 均已收录 **`gemini-4-hydrogen`** 与 **`gemini-4-carbon`**。AI Studio 默认自动跟随官方稳定版，Hydrogen 含 `xhigh` 思考档位；Gemini Web 从一键本地后端 **`4.30.0-magpie.1`** 起提供独立模型 ID，其中 Hydrogen 支持登录账号（含免费账号），Carbon 需付费 / Ultra 等具备权益的账号，旧 `gemini-4-argon` 名称保留为 Carbon 别名。上游 v4.31.0 起已包含付费模型 `gemini-4-neon` 与其思考档，`gemini-3.1-pro` 保留为 Neon 兼容别名。优化后端 **`4.34.1-magpie.2`**（上游 v4.34.1）在这份目录上把 Argon/Carbon 身份错误排除出代理熔断，在解析工具调用前去掉 Gemini Web 引用标记，并要求 Cookie 含 `OSID`；还有没被拒绝的 XSRF token 时，空闲登录跳转也不会停掉 `__Secure-1PSIDTS` 轮换。上游 v4.34.0 给付费号的 Hydrogen / Auto 普通档补了防挂参数。
 
 ## 怎么选？
 
@@ -22,7 +22,7 @@
 | **图片生成** | Nano Banana 系列模型，供 Magpie 的图片生成使用（需要 Magpie v0.1.2075+，见下文） | 不支持 |
 | **登录方式** | 自动安装官方后端，导入账号后确认连接 | 用无痕窗口登录并复制 `cookie` |
 | **额度卡片** | 显示冷却中的模型与恢复时间 | 同步网页版 **5 小时** 与 **每周** 用量及重置时间 |
-| **本地后端** | AIStudio2API（自动安装并跟随官方稳定版） | gemini-web2api-go (`4.31.0-magpie.2` 优化版) |
+| **本地后端** | AIStudio2API（自动安装并跟随官方稳定版） | gemini-web2api-go (`4.34.1-magpie.2` 优化版) |
 
 ---
 
@@ -71,7 +71,7 @@
 2. 按提示填写 **Google 账号索引**：复制 Cookie 的同一窗口地址若为 `/u/4/app`，填 `4`；单账号会话可留空（`0`）。无痕窗口中的索引可能不同，不能直接沿用日常窗口的编号。然后在浏览器**无痕 / 隐私窗口**（推荐 Firefox）获取 Cookie：
    1. 访问 <https://gemini.google.com/app> 并登录 Google 账号；
    2. 按 `F12`（macOS 按 `⌥⌘I`）切到 **Network（网络）**，刷新页面；
-   3. 点击任意 `gemini.google.com` 请求 → **Headers** → **Request Headers**，复制 `cookie` 的值粘贴回 Magpie；
+   3. 点击任意 `gemini.google.com` 请求 → **Headers** → **Request Headers**，复制 `cookie` 的完整值粘贴回 Magpie。整串必须含 `OSID`（从 gemini.google.com 的请求复制；在 google.com 页面导出，或只抄旧的那几项，都会漏掉它，登录会被跳回 Google 登录页）；
    4. **直接关闭无痕窗口，不要点退出登录**（点退出会使 Cookie 失效）。
 3. 插件验证账号可用后即完成登录。想添加更多账号，重复上述步骤即可。
 
@@ -96,7 +96,7 @@
 - **账号池自动调度**：请求实际使用哪个账号由本地后端决定（Gemini Web 在账号池中轮流挑选；AI Studio 先用一个，进入冷却再切下一个，可在管理页或通过 `studio.accountOrder`、`studio.modelAccounts` 指定账号优先顺序与模型专属账号池）。在 Magpie 界面切换卡片不会改变后端的账号调度。
 - **用量刷新说明**：
   - `gemini-web`：仅一键配置的本地后端可读取用量。Magpie 每次来查都会向 Google 重新读取（同一账号 30 秒内只读一次），点刷新即显示最新额度，包括在 Gemini 官方 App、网页或其他设备上的用量。Magpie 自己来查的频率：用量页或菜单栏的额度面板开着时约每分钟一次；菜单栏显示任何一家额度时随菜单栏更新（默认每 3 分钟）；经 Magpie 转发请求时最多每分钟一次；都没有时不查。读取失败后 10 分钟内不自动重试，这期间点刷新会立即重试，若未生效再点一次。
-  - `ai-studio`：AI Studio 不提供剩余总额度，卡片会展示当前账号正在冷却的模型、恢复时间或重新登录提示。
+  - `ai-studio`：AI Studio 不提供剩余总额度，卡片会展示当前账号正在冷却的模型、恢复时间或重新登录提示。手机完成 Google 账号验证后，点击该卡片的刷新按钮，插件会让本地 AIStudio2API 重新核对卡片中标为「需要验证」的账号。后台也会读取卡片；账号仍受限或核对失败时，自动重试间隔为 10 分钟。若刷新时仍显示旧状态，可等几秒再点一次。
     同时按账号或导入的账号组展示本地后端账本中的今日 tokens 与 API 标价估算美元费用，以 Magpie 所在机器时区的午夜为起点。仅统计经过该后端的请求，不是实际扣款或剩余 credits。模型价格、缓存输入和长上下文分档由后端计算；无价格的模型会标明未计价或部分未计价。后端不支持或读取失败时不展示该行。
 
     后端 `/v1/models` 提供 `estimated_cost` 时，插件把同一份输入、输出、缓存与长上下文单价传给 Magpie 的模型计价。声明 `magpie.capabilities.modelCost: 1` 的 Magpie 会按后端单价估算用量页费用，用户手动设置的价格优先；旧版 Magpie、OpenCode 或未提供该字段的后端继续使用原有目录计价。账号卡统计整个后端的流量，用量页统计 Magpie 收录的请求，相同请求的 token 费用可对照。
@@ -154,6 +154,7 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 | `quickSignIn` | `false` | 仅 `gemini-web` | 一键配置时不再询问代理和账号索引：代理取 `proxy` 选项、`GEMINI_WEB_PROXY` 或代理池，账号索引取粘贴内容（粘贴 `{"cookie":"…","authuser":4}` 可指定），否则为 0 |
 | `openBrowser` | `true` | 仅 `gemini-web` | 一键配置时是否自动用默认浏览器打开 Gemini；设为 `false` 时只在说明里显示地址，便于直接在无痕窗口操作 |
 | `baseURL` | `http://127.0.0.1:8083/v1` | 仅 `gemini-web` | Gemini Web 默认后端地址 |
+| `allowInsecureBaseURL` | `false` | 共用（可用 `studio.allowInsecureBaseURL` 单独覆盖） | 允许 `http://` 连接到非本机地址（如局域网 NAS 或自定义域名）。回环地址和容器宿主别名（`host.docker.internal` 等）默认已允许；改走 HTTPS 则无需此项 |
 | `contextLimit` / `outputLimit` | `1000000` / `8192` | 仅 `gemini-web` | 向客户端声明的上下文 / 输出上限 |
 | `studio.proxy` | 无 | 仅 `ai-studio` | 访问 Google 的代理（`http` / `https` / `socks5`），也可用环境变量 `AI_STUDIO_PROXY`；设置后优先于管理页里保存的代理，留空等于不设置 |
 | `studio.accountOrder` | 无 | 仅 `ai-studio` | 账号优先顺序（逗号分隔字符串或字符串数组，如 `["b@gmail.com","a@gmail.com"]`）；当 `.env` 中未保存或为空时作为初始值写入，管理页保存非空值后优先保留管理页设置 |
@@ -171,9 +172,10 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
   - 监听地址、API Key、管理员账号等由插件管理，在管理页修改不会生效。
 - **Gemini Web**：后端不读取系统代理或 `HTTP_PROXY`。可在「一键配置本地 Gemini Web」登录第一步直接填写代理地址，或设置插件选项 `proxy` / 环境变量 `GEMINI_WEB_PROXY`，也可以打开本地管理面板 `http://127.0.0.1:8083/admin` 在代理池中添加（登录口令为数据目录 `secrets.json` 中的 `adminToken`）。
   - *注意*：配置代理池后，新添加的账号需先发送一次请求以绑定代理，再通过「添加本地后端里已有的 Google 账号」重新添加，才能正常读取邮箱和用量（不支持通过 SOCKS 代理读取用量）。
+  - 代理全部进入熔断冷却（默认约 120 分钟）时，对话和「测试模型」会自动重置熔断一次并重试。代理仍然连不上时会提示连接错误，而不会每条请求都重置。已停用的代理不会被自动打开，也不会自动改走直连。
 
 **连接自建后端：**
-如果你自己运行了 `gemini-web2api-go` 或 `AIStudio2API`，登录时选择 **「连接已有后端 / 连接已有 AIStudio2API」**，填入以 `/v1` 结尾的地址和对应的 API Key 即可。
+如果你自己运行了 `gemini-web2api-go` 或 `AIStudio2API`，登录时选择 **「连接已有后端 / 连接已有 AIStudio2API」**，填入以 `/v1` 结尾的地址和对应的 API Key 即可。插件在容器里时可用 `http://host.docker.internal:<端口>/v1` 访问宿主机；局域网地址或自定义域名若只能走 HTTP，需另设 `allowInsecureBaseURL: true`（推荐改用 HTTPS）。
 
 **刷新模型列表：**
 升级插件后，可执行 `magpie provider models gemini-web` 刷新模型列表。
@@ -241,12 +243,12 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 - 模型列表过滤 `-build` / `assistant_route` 模型：这类模型附带 Build 写代码助手的系统提示词，不作为普通 Agent 模型提供。升级后可执行 `magpie provider models ai-studio` 刷新列表。
 
 **Gemini Web 优化后端升级与回退：**
-- [#53](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/53) 的多账号索引漏传已修复，需重新导入受影响的 Cookie 或在后端账号管理中修正索引。上游 v4.30.0 已收录独立的 `gemini-4-hydrogen` / `gemini-4-hydrogen-thinking` 与 `gemini-4-carbon`，并兼容旧 Flash、Argon 名称的显示名变化；显式请求 Hydrogen 时仍会拒绝旧 Flash 或其它模型的静默降级。Carbon 的思考档目前可能按上游普通档回答。
-- 插件钉住 [4.31.0-magpie.2](https://github.com/BUKOWSKIREAL/magpie-gemini-web/releases/tag/backend-v4.31.0-magpie.2)（基于上游 v4.31.0，含 Neon / Hydrogen 目录、`request_timeout_sec` 上限 1200 秒、XSRF 缓存、请求取消传播、工具调用提前收尾与 Argon/Carbon 校验）。`strict_model` 关闭时，Argon/Carbon 身份不符或身份缺失不计入代理 `fail_count`，也不在同一账号上重试；连接失败仍会熔断。这个标签的二进制尚未上传，停止旧后端后的自动安装会 404，不能把它当成已经可下载的 release。对话请求按上游沉默计时：Google 让请求排队时每 60 秒发一次心跳，后端会一直等到出字；默认情况下，连续 `request_timeout_sec`（180 秒）没有任何数据才放弃这一次；是否重试仍受 `retry_on_timeout` 和是否已向客户端输出内容等规则约束，还在出字的长回复不会被这个看门狗截断。另支持上游 `stream_idle_timeout_sec`（默认 0）作为额外的流式空闲超时。
+- [#53](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/53) 的多账号索引漏传已修复，需重新导入受影响的 Cookie 或在后端账号管理中修正索引。上游 v4.30.0 已收录独立的 `gemini-4-hydrogen` / `gemini-4-hydrogen-thinking` 与 `gemini-4-carbon`，并兼容旧 Flash、Argon 名称的显示名变化；显式请求 Hydrogen 时仍会拒绝旧 Flash 或其它模型的静默降级。Carbon 和 Neon 的思考档目前可能按上游普通档回答：让这两个付费模型不挂起的参数也会关掉 High 档。
+- 插件钉住 [4.34.1-magpie.2](https://github.com/BUKOWSKIREAL/magpie-gemini-web/releases/tag/backend-v4.34.1-magpie.2)（基于上游 v4.34.1，含 Neon / Hydrogen 目录、`request_timeout_sec` 上限 1200 秒、XSRF 缓存、请求取消传播、工具调用提前收尾、Argon/Carbon 校验，以及在解析工具调用前去掉 Gemini Web 引用标记）。`strict_model` 关闭时，Argon/Carbon 身份不符或身份缺失不计入代理 `fail_count`，也不在同一账号上重试；连接失败仍会熔断。六个平台的二进制已随该标签发布；停止旧后端后会下载并校验替换文件。`patches/argon.patch` 的 SHA-256 是 `54ab7fc51cb1b9dc040d41310a12dd36b7e647d6e833a3dafa4a560d6a8d35a9`。还有没被拒绝的 XSRF token 时，抓 `/app` 跳到登录页或后台刷新遇到网络错误都继续用旧 token，定时轮换 `__Secure-1PSIDTS` 可以继续；没有可交回的 token 时，登录页跳转计入自动停用。上游 v4.31.1 起 gemini.google.com 缺 `OSID` 会把所有登录号 302 到登录页（[#83](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/83) 里看到的要反复登录、Cookie 池像是空的）；一键登录会拒绝不含 `OSID` 的粘贴。v4.33.0 另有浏览器扩展把 cookie 推到 `POST /admin/api/cookies/sync`。上游 v4.33.1 在登录态的 Neon 请求和多轮续接上补上 Carbon 已经在用的防挂参数，付费号的 Neon 会返回而不是挂到超时；`gemini-4-neon-thinking` 目前按普通档回答。这个参数会让临时对话失效，开了 `temporary_chat` 或 `auto_delete_conversation` 时后端会删掉这条会话。上游 v4.34.0 给付费号的 Hydrogen（mode 1）和 Auto（mode 6）普通档补上同一个 `inner[49]=40`，思考档和免费号不补。v4.34.1 会去掉代码围栏外的 `[cite: n]` 标记、把 `<Steps>` 按步骤渲染，并在登录态多轮续接里带上回复 id。匿名的 `gemini-3.6-flash` 走网页 Auto，匿名的 `gemini-3.5-flash-lite` 固定是 3.5 Flash-Lite。对话请求按上游沉默计时：Google 让请求排队时每 60 秒发一次心跳，后端会一直等到出字；默认情况下，连续 `request_timeout_sec`（180 秒）没有任何数据才放弃这一次；是否重试仍受 `retry_on_timeout` 和是否已向客户端输出内容等规则约束，还在出字的长回复不会被这个看门狗截断。另支持上游 `stream_idle_timeout_sec`（默认 0）作为额外的流式空闲超时。
 - **旧版升级**：插件不会打断运行中的后端。先停止旧进程（PID 见数据目录 `backend.pid`），下次启动 Magpie 或发请求时会自动更新二进制并保留原有配置与账号。
 - **回退官方版 / 恢复优化版**（停止后端后在插件目录执行）：
   ```bash
-  npm run backend:install:upstream  # 回退并固定使用官方 v4.31.0
+  npm run backend:install:upstream  # 回退并固定使用官方 v4.34.1
   npm run backend:install           # 恢复默认优化版
   ```
 - 源码复现构建与发布流程见 [docs/backend-release.md](docs/backend-release.md)。
